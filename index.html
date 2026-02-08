@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KOT-COOL - Employee Mode</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; transition: background-color 0.3s; }
+        .hidden-page { display: none !important; }
+        .sidebar-active { background: rgba(255, 255, 255, 0.2); border-left: 4px solid white; }
+        .glass-login { background: rgba(165, 192, 229, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.3); }
+        .info-input { border: 2px solid #2D5496; border-radius: 12px; padding: 10px 15px; width: 100%; color: #2D5496; font-weight: 600; background: white; outline: none; }
+        .order-step-btn { background-color: #A5C0E5; color: #2D5496; padding: 10px 30px; border-radius: 12px; font-weight: bold; min-width: 150px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .order-step-btn:hover { background-color: #8FB3DB; }
+        .dropdown-list { background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 150px; margin-top: 5px; position: absolute; z-index: 10; overflow: hidden; }
+        .dropdown-item { padding: 10px 15px; font-size: 13px; color: #666; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+        .dropdown-item:hover { background: #EEF2FF; color: #2D5496; }
+        .animate-fade { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* สไตล์เพิ่มเติมสำหรับหน้า Track Order */
+        .track-card { background: white; border-radius: 24px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); margin-bottom: 24px; border: 1px solid #f0f0f0; position: relative; }
+        .track-status-bar { background: #C5D7F2; color: #2D5496; border-radius: 12px; padding: 12px 20px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; margin-top: 15px; }
+    </style>
+</head>
+<body id="mainBody" class="bg-[#F8FAFC] flex min-h-screen">
+
+    <aside id="sidebar" class="w-64 bg-[#2D5496] text-white flex flex-col shadow-xl flex-shrink-0">
+        <div class="p-8"><h1 class="text-3xl font-bold italic tracking-tighter">KOT-COOL</h1></div>
+        <nav class="flex-1 space-y-1">
+            <div onclick="protectedNav('dashboardSection')" id="nav-dashboard" class="flex items-center px-6 py-4 cursor-pointer hover:bg-white/10 sidebar-active">📊 Deshboard</div>
+            <div onclick="protectedNav('orderSection')" id="nav-order" class="flex items-center px-6 py-4 cursor-pointer hover:bg-white/10">🛒 Order products</div>
+            <div onclick="protectedNav('trackSection')" id="nav-track" class="flex items-center px-6 py-4 cursor-pointer hover:bg-white/10">✅ Track order</div>
+            <div onclick="protectedNav('usersSection')" id="nav-users" class="flex items-center px-6 py-4 cursor-pointer hover:bg-white/10">👤 Users</div>
+        </nav>
+        <div class="p-6 text-center">
+            <div class="inline-flex bg-white/20 rounded-full p-1 w-24 text-[10px] font-bold">
+                <div class="flex-1 bg-white text-blue-900 rounded-full py-1 cursor-pointer">Eng</div>
+                <div class="flex-1 py-1 cursor-pointer text-white">Thai</div>
+            </div>
+        </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col overflow-hidden relative">
+        
+        <section id="dashboardSection" class="p-8 overflow-y-auto h-full">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-4xl font-bold text-[#2D5496]">Deshboard</h2>
+                <div id="topAuthArea"><button onclick="showLoginPage()" class="bg-[#8FB3DB] text-white px-8 py-2 rounded-xl font-bold shadow-md hover:bg-blue-400">Login</button></div>
+            </div>
+            <div class="grid grid-cols-4 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-2xl shadow-lg border border-gray-50"><p class="text-gray-400 text-xs font-bold uppercase">Total Users</p><p class="text-2xl font-bold">฿21,010</p></div>
+                <div class="bg-white p-6 rounded-2xl shadow-lg border border-gray-50"><p class="text-gray-400 text-xs font-bold uppercase">Cost</p><p class="text-2xl font-bold">฿8,580</p></div>
+                <div class="bg-white p-6 rounded-2xl shadow-lg border border-gray-50"><p class="text-gray-400 text-xs font-bold uppercase">Percentage</p><p class="text-2xl font-bold">฿12,430</p></div>
+                <div class="bg-white p-6 rounded-2xl shadow-lg border border-gray-50"><p class="text-gray-400 text-xs font-bold text-red-500">Errors</p><p class="text-2xl font-bold text-red-500">—</p></div>
+            </div>
+            <div class="bg-white p-8 rounded-[40px] shadow-lg border border-gray-50 h-[400px]">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </section>
+
+        <section id="orderSection" class="hidden-page p-12 bg-white h-full overflow-y-auto">
+            <div class="flex items-center gap-4 mb-12">
+                <span onclick="protectedNav('dashboardSection')" class="text-3xl text-[#2D5496] cursor-pointer hover:scale-110 transition">←</span>
+                <h2 class="text-5xl font-bold text-[#2D5496]">Order products</h2>
+            </div>
+            <div class="flex gap-8 items-start mb-12">
+                <div class="relative">
+                    <div onclick="toggleDropdown('drop-region')" id="selected-region" class="order-step-btn">region</div>
+                    <div id="drop-region" class="dropdown-list hidden-page">
+                        <div class="dropdown-item" onclick="selectLocation('region', 'North')">North</div>
+                        <div class="dropdown-item" onclick="selectLocation('region', 'Central region')">Central region</div>
+                        <div class="dropdown-item" onclick="selectLocation('region', 'South')">South</div>
+                    </div>
+                </div>
+                <div class="relative">
+                    <div onclick="toggleDropdown('drop-county')" id="selected-county" class="order-step-btn opacity-50 cursor-not-allowed">county</div>
+                    <div id="drop-county" class="dropdown-list hidden-page"></div>
+                </div>
+                <div class="relative">
+                    <div onclick="toggleDropdown('drop-branch')" id="selected-branch" class="order-step-btn opacity-50 cursor-not-allowed">branch</div>
+                    <div id="drop-branch" class="dropdown-list hidden-page"></div>
+                </div>
+            </div>
+
+            <div id="branch-info-card" class="hidden-page animate-fade max-w-4xl mx-auto border border-gray-100 rounded-[30px] shadow-2xl overflow-hidden bg-white">
+                <img src="https://appassets.mvt.at/storage-mvt/99/MAYA-Lifestyle-Shopping-Center-Chiang-Mai.jpg" class="w-full h-72 object-cover">
+                <div class="p-8 flex justify-between items-end">
+                    <div>
+                        <div class="flex items-center gap-2 mb-2 text-[#2D5496]">
+                            <span class="text-red-500 text-2xl">📍</span>
+                            <h3 class="text-2xl font-bold">MAYA Chiang Mai</h3>
+                        </div>
+                        <p class="text-gray-500 text-sm">ที่อยู่: 55/5 ถ. ห้วยแก้ว ตำบลช้างเผือก อำเภอเมืองเชียงใหม่ เชียงใหม่ 50300</p>
+                    </div>
+                    <button onclick="goToProductList()" class="bg-[#FF3B30] text-white px-10 py-3 rounded-2xl font-bold text-lg hover:bg-red-600 shadow-lg active:scale-95 transition">
+                        Place an order
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section id="productListSection" class="hidden-page p-12 bg-white h-full overflow-y-auto">
+            <div class="flex justify-between items-center mb-10">
+                <div class="flex items-center gap-4">
+                    <span onclick="protectedNav('orderSection')" class="text-3xl text-[#2D5496] cursor-pointer hover:scale-110 transition">←</span>
+                    <h2 class="text-5xl font-bold text-[#2D5496]">Order products</h2>
+                </div>
+                <div class="relative w-80">
+                    <input type="text" placeholder="Search..." class="w-full bg-[#cbdcf0]/50 rounded-full py-3 px-12 outline-none text-[#2D5496] font-semibold">
+                    <span class="absolute left-4 top-3.5 text-gray-500">🔍</span>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-10">
+                <div class="group cursor-pointer">
+                    <img src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=500" class="w-full h-64 object-cover rounded-[30px] mb-4 shadow-sm group-hover:shadow-md transition">
+                    <div class="flex justify-between items-start mb-1">
+                        <h4 class="font-bold text-xl text-gray-800">Midnight Zip Jacket</h4>
+                        <span class="text-[#2D5496] font-bold text-lg">250.-</span>
+                    </div>
+                </div>
+                </div>
+        </section>
+
+        <section id="trackSection" class="hidden-page p-12 bg-white h-full overflow-y-auto">
+            <h2 class="text-5xl font-bold text-[#2D5496] mb-10">Track order</h2>
+            <div class="max-w-5xl mx-auto space-y-6">
+                
+                <div class="track-card">
+                    <span class="absolute top-4 left-4 text-xl">📦</span>
+                    <div class="flex gap-8">
+                        <img src="https://images.unsplash.com/photo-1578932750294-f5075e85f44a?w=400" class="w-44 h-44 object-cover rounded-2xl">
+                        <div class="flex-1">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="text-2xl font-bold text-gray-800">Sky Blue Crop Hoodie</h4>
+                                    <p class="mt-1 font-bold"><span class="text-red-500">size : xl</span> <span class="text-gray-800 ml-4">color : blue</span></p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-gray-400 font-bold">x10</p>
+                                    <p class="text-2xl font-bold text-gray-800">3,500.-</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-4 mt-8">
+                                <button class="border border-gray-300 text-gray-400 px-6 py-2 rounded-xl text-xs font-bold cursor-not-allowed">I have received the product</button>
+                                <button class="border border-red-500 text-red-500 px-6 py-2 rounded-xl text-xs font-bold hover:bg-red-50 transition">Order Tracking</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="track-status-bar">
+                        <span class="text-sm">🕒 Expected to be received on February 21st</span>
+                        <span class="text-[10px] font-normal flex items-center">The shipping company has successfully picked up the package. <span class="ml-2 text-lg">❯</span></span>
+                    </div>
+                </div>
+
+                <div class="track-card">
+                    <span class="absolute top-4 left-4 text-xl">📦</span>
+                    <div class="flex gap-8">
+                        <img src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=400" class="w-44 h-44 object-cover rounded-2xl">
+                        <div class="flex-1">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="text-2xl font-bold text-gray-800">Midnight Zip Jacket</h4>
+                                    <p class="mt-1 font-bold"><span class="text-red-500">size : L</span> <span class="text-gray-800 ml-4">color : black</span></p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-gray-400 font-bold">x10</p>
+                                    <p class="text-2xl font-bold text-gray-800">฿1,500</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-4 mt-8">
+                                <button class="border border-gray-300 text-gray-400 px-6 py-2 rounded-xl text-xs font-bold cursor-not-allowed">I have received the product</button>
+                                <button class="border border-red-500 text-red-500 px-6 py-2 rounded-xl text-xs font-bold hover:bg-red-50 transition">Order Tracking</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="track-status-bar">
+                        <span class="text-sm">🕒 Expected to be received on February 21st</span>
+                        <span class="text-[10px] font-normal flex items-center">The shipping company has successfully picked up the package. <span class="ml-2 text-lg">❯</span></span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section id="usersSection" class="hidden-page p-12 bg-white h-full overflow-y-auto text-center">
+            <div class="flex justify-between items-center mb-10 text-left">
+                <h2 class="text-5xl font-bold text-[#2D5496]">Users</h2>
+                <button class="bg-[#2ecc71] text-white px-8 py-2 rounded-full text-sm font-bold shadow-sm">record</button>
+            </div>
+            <img id="profile-img" src="" class="w-52 h-52 rounded-full border-8 border-[#A5C0E5] shadow-2xl mx-auto mb-10 object-cover">
+            <div class="grid grid-cols-3 gap-8 w-full max-w-5xl mx-auto text-left">
+                <div><label class="text-gray-400 text-xs font-bold">first name</label><input id="f-name" class="info-input" readonly></div>
+                <div><label class="text-gray-400 text-xs font-bold">surname</label><input id="s-name" class="info-input" readonly></div>
+                <div><label class="text-gray-400 text-xs font-bold">age</label><input id="age" class="info-input" readonly></div>
+                <div><label class="text-gray-400 text-xs font-bold">phone number</label><input id="phone" class="info-input" readonly></div>
+                <div><label class="text-gray-400 text-xs font-bold">e-mail</label><input id="email" class="info-input" readonly></div>
+                <div><label class="text-gray-400 text-xs font-bold">position</label><input id="pos" class="info-input" readonly></div>
+                <div><label class="text-gray-400 text-xs font-bold">branch</label><input id="branch" class="info-input" readonly></div>
+                <div><label class="text-gray-400 text-xs font-bold">province</label><input id="prov" class="info-input" readonly></div>
+            </div>
+        </section>
+
+        <section id="loginSection" class="hidden-page fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#1e3a8a]">
+            <h1 class="text-white text-7xl font-bold mb-10 italic drop-shadow-lg">KOT - COOL</h1>
+            <div class="glass-login w-full max-w-md p-10 rounded-[40px] text-center shadow-2xl">
+                <h2 class="text-white text-3xl font-bold mb-8">Login</h2>
+                <div class="flex gap-2 mb-8">
+                    <button onclick="setRole('Startup')" id="role-Startup" class="role-btn flex-1 bg-white/20 text-white py-2 rounded-full text-xs font-bold">Startup</button>
+                    <button onclick="setRole('EMP')" id="role-EMP" class="role-btn flex-1 bg-blue-600 text-white py-2 rounded-full text-xs font-bold border-2 border-white">EMP</button>
+                    <button onclick="setRole('Factory')" id="role-Factory" class="role-btn flex-1 bg-white/20 text-white py-2 rounded-full text-xs font-bold">Factory</button>
+                </div>
+                <div class="space-y-4 text-left">
+                    <label class="text-white text-xs font-bold ml-1">ID</label>
+                    <input type="text" id="idIn" placeholder="เช่น emp01" class="w-full bg-[#cbdcf0] rounded-2xl p-4 outline-none">
+                    <label class="text-white text-xs font-bold ml-1">Password</label>
+                    <input type="password" id="passIn" placeholder="pass123" class="w-full bg-[#cbdcf0] rounded-2xl p-4 outline-none">
+                </div>
+                <button onclick="performLogin()" class="w-44 mt-10 bg-[#2D5496] text-white py-3 rounded-full font-bold shadow-lg hover:bg-[#152e5a]">Login</button>
+                <p onclick="hideLoginPage()" class="mt-4 text-black text-xs font-bold cursor-pointer hover:underline">Back</p>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        let auth = false;
+        let selectedRole = 'EMP';
+
+        const db = {
+            'emp01': { fname: 'Ms. Somchai', sname: 'Kindheart', age: '28', phone: '088-1111-222', email: 'somchai@work.com', pos: 'Staff', branch: 'Siam', prov: 'Bangkok', img: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400' }
+        };
+
+        const locationData = {
+            'North': { 'Chiang Mai': ['MAYA', 'Central Fest'], 'Chiang Rai': ['Central CR'] },
+            'Central region': { 'Bangkok': ['Siam Paragon', 'Icon Siam'], 'Nonthaburi': ['Central Westgate'] },
+            'South': { 'Phuket': ['Patong', 'Old Town'], 'Hat Yai': ['Central Festival'] }
+        };
+
+        function setRole(role) {
+            selectedRole = role;
+            document.querySelectorAll('.role-btn').forEach(btn => {
+                btn.className = 'role-btn flex-1 bg-white/20 text-white py-2 rounded-full text-xs font-bold';
+            });
+            document.getElementById('role-' + role).className = 'role-btn flex-1 bg-blue-600 text-white py-2 rounded-full text-xs font-bold border-2 border-white';
+        }
+
+        function protectedNav(targetId) {
+            if (!auth && targetId !== 'dashboardSection') {
+                alert('⚠️ เฉพาะพนักงานที่ล็อกอินแล้วเท่านั้นถึงจะเข้าถึงหน้านี้ได้');
+                showLoginPage();
+            } else {
+                document.querySelectorAll('section').forEach(s => s.classList.add('hidden-page'));
+                document.getElementById(targetId).classList.remove('hidden-page');
+                document.querySelectorAll('nav div').forEach(el => el.classList.remove('sidebar-active'));
+                
+                let navId = 'nav-dashboard';
+                if(targetId === 'orderSection' || targetId === 'productListSection') navId = 'nav-order';
+                if(targetId === 'usersSection') navId = 'nav-users';
+                if(targetId === 'trackSection') navId = 'nav-track';
+                
+                document.getElementById(navId).classList.add('sidebar-active');
+            }
+        }
+
+        function performLogin() {
+            const id = document.getElementById('idIn').value;
+            const pass = document.getElementById('passIn').value;
+            if(db[id] && pass === 'pass123') {
+                auth = true;
+                const user = db[id];
+                document.getElementById('f-name').value = user.fname;
+                document.getElementById('s-name').value = user.sname;
+                document.getElementById('age').value = user.age;
+                document.getElementById('phone').value = user.phone;
+                document.getElementById('email').value = user.email;
+                document.getElementById('pos').value = user.pos;
+                document.getElementById('branch').value = user.branch;
+                document.getElementById('prov').value = user.prov;
+                document.getElementById('profile-img').src = user.img;
+                document.getElementById('topAuthArea').innerHTML = `<span class="mr-4 font-bold text-[#2D5496]">EMP: ${user.fname}</span><button onclick="location.reload()" class="text-red-500 underline text-sm">Logout</button>`;
+                hideLoginPage();
+                protectedNav('usersSection');
+            } else { alert('ID หรือ Password สำหรับพนักงานไม่ถูกต้อง!'); }
+        }
+
+        function toggleDropdown(id) {
+            const el = document.getElementById(id);
+            const isHidden = el.classList.contains('hidden-page');
+            document.querySelectorAll('.dropdown-list').forEach(d => d.classList.add('hidden-page'));
+            if(isHidden) el.classList.remove('hidden-page');
+        }
+
+        function selectLocation(type, value) {
+            if(type === 'region') {
+                document.getElementById('selected-region').innerText = value;
+                const cBtn = document.getElementById('selected-county');
+                cBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                let html = '';
+                Object.keys(locationData[value]).forEach(c => html += `<div class="dropdown-item" onclick="selectLocation('county', '${c}')">${c}</div>`);
+                document.getElementById('drop-county').innerHTML = html;
+                resetSteps(['county', 'branch']);
+            } else if(type === 'county') {
+                document.getElementById('selected-county').innerText = value;
+                const bBtn = document.getElementById('selected-branch');
+                bBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                let html = '';
+                const reg = document.getElementById('selected-region').innerText;
+                locationData[reg][value].forEach(b => html += `<div class="dropdown-item" onclick="selectLocation('branch', '${b}')">${b}</div>`);
+                document.getElementById('drop-branch').innerHTML = html;
+                resetSteps(['branch']);
+            } else {
+                document.getElementById('selected-branch').innerText = value;
+                if(value === 'MAYA') document.getElementById('branch-info-card').classList.remove('hidden-page');
+                else document.getElementById('branch-info-card').classList.add('hidden-page');
+            }
+            document.querySelectorAll('.dropdown-list').forEach(d => d.classList.add('hidden-page'));
+        }
+
+        function resetSteps(steps) {
+            steps.forEach(s => {
+                document.getElementById('selected-' + s).innerText = s;
+                if(s === 'branch') document.getElementById('branch-info-card').classList.add('hidden-page');
+            });
+        }
+
+        function goToProductList() {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden-page'));
+            document.getElementById('productListSection').classList.remove('hidden-page');
+        }
+
+        function showLoginPage() { document.getElementById('loginSection').classList.remove('hidden-page'); }
+        function hideLoginPage() { document.getElementById('loginSection').classList.add('hidden-page'); }
+        
+        const ctx = document.getElementById('mainChart').getContext('2d');
+        new Chart(ctx, { type: 'line', data: { labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], datasets: [{ data: [1200, 1500, 1400, 1700, 1600, 1800, 2000], borderColor: '#3B82F6', tension: 0.4, fill: true, backgroundColor: 'rgba(59, 130, 246, 0.1)' }] }, options: { responsive: true, maintainAspectRatio: false } });
+    </script>
+</body>
+</html>
